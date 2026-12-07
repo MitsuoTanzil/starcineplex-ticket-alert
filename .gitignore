@@ -1,0 +1,6 @@
+config.json
+state.json
+monitor.log
+run_hidden_check.vbs
+__pycache__/
+*.pyc
