@@ -35,6 +35,7 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.test_alert }}
         env:
           MOVIE: ${{ vars.MOVIE || 'avengers-doomsday' }}
+          DATES: ${{ vars.DATES || '2026-12-19' }}
           BRANCHES: ${{ vars.BRANCHES || '' }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
@@ -62,6 +63,7 @@ jobs:
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.test_alert) }}
         env:
           MOVIE: ${{ vars.MOVIE || 'avengers-doomsday' }}
+          DATES: ${{ vars.DATES || '2026-12-19' }}
           BRANCHES: ${{ vars.BRANCHES || '' }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}

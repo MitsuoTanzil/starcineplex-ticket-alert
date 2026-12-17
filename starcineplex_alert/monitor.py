@@ -124,6 +124,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Optional branch name or slug filter (repeatable, e.g. --branch bashundhara --branch sks).",
     )
     parser.add_argument(
+        "--date",
+        action="append",
+        default=None,
+        help="Optional show date filter in YYYY-MM-DD (repeatable, e.g. --date 2026-12-19).",
+    )
+    parser.add_argument(
         "--interval",
         type=int,
         default=None,
@@ -180,6 +186,16 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Send a simulated alert right now to verify desktop/sound/SMS/email notifications.",
     )
     return parser
+
+
+def _resolve_date_filters(args: argparse.Namespace) -> list[str]:
+    file_cfg = _load_file_config(Path(args.config))
+    if args.date is not None:
+        return [d.strip() for d in args.date if d.strip()]
+    env_dates = os.getenv("DATES", "")
+    if env_dates.strip():
+        return [d.strip() for d in env_dates.split(",") if d.strip()]
+    return [str(d).strip() for d in (file_cfg.get("dates") or []) if str(d).strip()]
 
 
 def _merge_config(args: argparse.Namespace) -> tuple[str, list[str], int, Path, AlertConfig]:
@@ -366,12 +382,14 @@ def run_check_once(
     cfg: AlertConfig,
     venues_cache: dict[str, dict[str, str]] | None = None,
     log_path: Path | None = None,
+    dates: list[str] | None = None,
 ) -> AvailabilityResult:
     """Perform one live check and dispatch notifications if newly on sale."""
     result = check_ticket_availability(
         movie_query=movie,
         branch_filters=branches or None,
         venues_cache=venues_cache,
+        date_filters=dates or None,
     )
     should_alert, new_shows = determine_new_alerts(result, state)
 
@@ -392,10 +410,11 @@ def run_check_once(
                 f"[{_now_dhaka_str()}] ON SALE ({len(result.active_shows)} active show(s)) — already alerted. {result.movie_url}",
             )
     else:
+        date_note = f", dates={','.join(dates)}" if dates else ""
         _append_log(
             log_path,
             f"[{_now_dhaka_str()}] Not selling yet | {result.title} "
-            f"(mode={result.bd_release_mode}, localRelease={result.local_release_date}, "
+            f"(mode={result.bd_release_mode}, localRelease={result.local_release_date}{date_note}, "
             f"activeShows=0/{result.total_raw_shows})",
         )
     return result
@@ -407,6 +426,7 @@ def main(argv: list[str] | None = None) -> int:
         return run_setup_wizard(Path(args.config))
 
     movie, branches, interval, state_path, cfg = _merge_config(args)
+    dates = _resolve_date_filters(args)
     log_path = Path(args.log_file) if args.log_file else None
 
     if args.test_alert:
@@ -419,7 +439,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.once:
         try:
-            result = run_check_once(movie, branches, state, state_path, cfg, log_path=log_path)
+            result = run_check_once(movie, branches, state, state_path, cfg, log_path=log_path, dates=dates)
             return 0 if result.tickets_on_sale else 2
         except StarCineplexError as exc:
             _append_log(log_path, f"[{_now_dhaka_str()}] ERROR: {exc}", is_error=True)
@@ -431,6 +451,7 @@ def main(argv: list[str] | None = None) -> int:
 
     _append_log(log_path, f"Star Cineplex Ticket Monitor started at {_now_dhaka_str()}")
     _append_log(log_path, f"  Movie   : {movie}")
+    _append_log(log_path, f"  Dates   : {', '.join(dates) if dates else 'All upcoming dates'}")
     _append_log(log_path, f"  Branches: {', '.join(branches) if branches else 'All branches'}")
     _append_log(log_path, f"  Interval: ~{interval}s (with slight jitter)")
     _append_log(
@@ -460,6 +481,7 @@ def main(argv: list[str] | None = None) -> int:
                     cfg,
                     venues_cache=venues_cache,
                     log_path=log_path,
+                    dates=dates,
                 )
                 consecutive_errors = 0
                 sleep_s = interval + random.uniform(-3.0, 5.0)

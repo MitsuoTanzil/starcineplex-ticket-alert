@@ -71,10 +71,14 @@ class AvailabilityResult:
     active_shows: list[ShowInfo] = field(default_factory=list)
     total_raw_shows: int = 0
     checked_at_utc: str = ""
+    date_filters: list[str] = field(default_factory=list)
+    branch_filters: list[str] = field(default_factory=list)
 
     @property
     def tickets_on_sale(self) -> bool:
-        """Return True if tickets are actively selling or the film is marked on sale."""
+        """Return True if matching shows are selling, or (when unfiltered) the film is marked on sale."""
+        if self.date_filters or self.branch_filters:
+            return len(self.active_shows) > 0
         return len(self.active_shows) > 0 or self.is_listed_on_sale
 
 
@@ -154,6 +158,7 @@ def is_show_sellable(
     today: date | None = None,
     branch_filters: list[str] | None = None,
     venue_info: dict[str, str] | None = None,
+    date_filters: list[str] | None = None,
 ) -> bool:
     """Return True only when a show is actively selling online for today or future dates."""
     if str(show.get("status") or "").strip().lower() != "selling":
@@ -168,6 +173,11 @@ def is_show_sellable(
     ref_today = today or _dhaka_today()
     if show_date < ref_today:
         return False
+
+    if date_filters:
+        allowed_dates = {d.strip() for d in date_filters if d.strip()}
+        if show_date_str not in allowed_dates:
+            return False
 
     available = int(show.get("availableSeats") or 0)
     if available <= 0:
@@ -194,6 +204,7 @@ def check_ticket_availability(
     org_id: str = STAR_CINEPLEX_ORG_ID,
     today: date | None = None,
     venues_cache: dict[str, dict[str, str]] | None = None,
+    date_filters: list[str] | None = None,
 ) -> AvailabilityResult:
     """Check whether tickets are currently on sale for the target movie."""
     movie = resolve_movie(movie_query, org_id=org_id)
@@ -222,7 +233,13 @@ def check_ticket_availability(
     for s in shows_list:
         vid = str(s.get("venueId") or "")
         v_info = venues.get(vid, {"name": vid, "slug": ""})
-        if not is_show_sellable(s, today=today, branch_filters=branch_filters, venue_info=v_info):
+        if not is_show_sellable(
+            s,
+            today=today,
+            branch_filters=branch_filters,
+            venue_info=v_info,
+            date_filters=date_filters,
+        ):
             continue
         price_range = s.get("priceRange") or {}
         sid = str(s.get("id") or "")
@@ -267,4 +284,6 @@ def check_ticket_availability(
         active_shows=active_shows,
         total_raw_shows=len(shows_list),
         checked_at_utc=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        date_filters=list(date_filters or []),
+        branch_filters=list(branch_filters or []),
     )

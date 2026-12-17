@@ -16,6 +16,7 @@ from starcineplex_alert.client import (
 from starcineplex_alert.monitor import (
     AlertState,
     _merge_config,
+    _resolve_date_filters,
     build_arg_parser,
     determine_new_alerts,
     mark_alerted,
@@ -196,6 +197,83 @@ class CheckAvailabilityTests(unittest.TestCase):
         self.assertEqual(show.min_price_bdt, 550)
         self.assertEqual(show.max_price_bdt, 650)
         self.assertEqual(show.seat_url, "https://starcineplex.com/shows/live-1/seats")
+
+    def test_date_filter_ignores_other_dates_even_when_movie_is_now_showing(self) -> None:
+        movie_payload = {
+            "id": "644a3bb9-0dca-4b45-87b4-f86c90936dc5",
+            "slug": "avengers-doomsday",
+            "title": {"en": "Avengers: Doomsday"},
+            "releaseDate": "2026-12-16",
+            "localReleaseDate": "2026-12-18",
+            "bdReleaseMode": "on-sale",
+            "releaseClassification": "Released",
+            "isNowShowing": True,
+        }
+        shows_dec18_only = [
+            {
+                "id": "dec18-1",
+                "movieId": "644a3bb9-0dca-4b45-87b4-f86c90936dc5",
+                "venueId": "v1",
+                "date": "2026-12-18",
+                "time": "19:00",
+                "format": "3D",
+                "language": "en",
+                "status": "Selling",
+                "availableSeats": 200,
+                "totalSeats": 248,
+                "onlineSeats": 248,
+                "effectiveSalesChannel": "Both",
+                "priceRange": {"minPaisa": 55000, "maxPaisa": 65000},
+            }
+        ]
+        shows_with_dec19 = shows_dec18_only + [
+            {
+                "id": "dec19-1",
+                "movieId": "644a3bb9-0dca-4b45-87b4-f86c90936dc5",
+                "venueId": "v1",
+                "date": "2026-12-19",
+                "time": "19:00",
+                "format": "3D",
+                "language": "en",
+                "status": "Selling",
+                "availableSeats": 240,
+                "totalSeats": 248,
+                "onlineSeats": 248,
+                "effectiveSalesChannel": "Both",
+                "priceRange": {"minPaisa": 55000, "maxPaisa": 65000},
+            }
+        ]
+
+        def make_fake_fetch(shows):
+            def fake_fetch(url: str, timeout: int = 15):
+                if "/catalog/api/movies/avengers-doomsday" in url:
+                    return movie_payload
+                if "listing=on-sale" in url:
+                    return [movie_payload]
+                if "/inventory/api/shows" in url:
+                    return shows
+                return []
+            return fake_fetch
+
+        with patch("starcineplex_alert.client.fetch_json", side_effect=make_fake_fetch(shows_dec18_only)):
+            res_before = check_ticket_availability(
+                "avengers-doomsday",
+                today=date(2026, 12, 17),
+                venues_cache={"v1": {"name": "Bashundhara City", "slug": "bashundhara-city"}},
+                date_filters=["2026-12-19"],
+            )
+        self.assertFalse(res_before.tickets_on_sale)
+        self.assertEqual(res_before.active_shows, [])
+
+        with patch("starcineplex_alert.client.fetch_json", side_effect=make_fake_fetch(shows_with_dec19)):
+            res_after = check_ticket_availability(
+                "avengers-doomsday",
+                today=date(2026, 12, 17),
+                venues_cache={"v1": {"name": "Bashundhara City", "slug": "bashundhara-city"}},
+                date_filters=["2026-12-19"],
+            )
+        self.assertTrue(res_after.tickets_on_sale)
+        self.assertEqual([s.show_id for s in res_after.active_shows], ["dec19-1"])
 
 
 class DeduplicationTests(unittest.TestCase):
@@ -413,6 +491,7 @@ class EmailAndSmsTests(unittest.TestCase):
         args = build_arg_parser().parse_args(["--config", "nonexistent-config.json"])
         env = {
             "MOVIE": "avengers-doomsday",
+            "DATES": "2026-12-19",
             "BRANCHES": "bashundhara, sks",
             "SMTP_PORT": "",
             "SMTP_USER": "alice@gmail.com",
@@ -421,8 +500,10 @@ class EmailAndSmsTests(unittest.TestCase):
         }
         with patch.dict("os.environ", env, clear=False):
             movie, branches, _, _, cfg = _merge_config(args)
+            dates = _resolve_date_filters(args)
 
         self.assertEqual(movie, "avengers-doomsday")
+        self.assertEqual(dates, ["2026-12-19"])
         self.assertEqual(branches, ["bashundhara", "sks"])
         self.assertEqual(cfg.smtp_port, 587)
         self.assertEqual(resolve_smtp_host(cfg), "smtp.gmail.com")
