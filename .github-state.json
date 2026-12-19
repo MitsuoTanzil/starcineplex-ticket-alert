@@ -13,9 +13,11 @@
     "3181dccd-35f2-409b-a8c6-fb86a792a0c0",
     "3386a0d0-8b33-4e16-876d-10a3db3a6f9f",
     "387cf093-014e-4386-a61d-6c6cad65ec94",
+    "3ca0a486-20fd-47af-afb5-a70da0c4c075",
     "3f48f4cf-39cc-44d9-9db5-f967732a31fb",
     "3f724033-104a-483e-bd61-142afb40849d",
     "46ace878-4999-40da-82ec-9b92711b013f",
+    "4bdfde06-62aa-4566-959b-7d9a3c669c98",
     "4d062860-10a8-497f-b391-20c51d404ac4",
     "597a869d-94e0-4f73-8429-f43c930573bc",
     "5ad9bdae-c873-4be1-a092-44fbe092c35f",
@@ -32,6 +34,8 @@
     "9c06fda6-7592-4b8c-85c0-4904bebaf102",
     "9ffc3c43-b88c-4e08-9d00-5f6dad5dd073",
     "a142ea96-f603-4a9c-9f02-e1a26be765ac",
+    "a3255134-77cd-4ae3-a352-f26b6a98652e",
+    "ac254648-7938-43f0-9423-eff29693b982",
     "ae4a0a12-3c4e-400a-8eb1-5817ba8e425c",
     "b5039c2a-017c-4fb4-9635-a061798e9991",
     "b609efde-fa35-4ab2-81ec-420ec713c426",
@@ -42,14 +46,18 @@
     "ce4c6b9f-872b-4b3a-92d7-32b4fec79961",
     "d4a52be7-76cd-43e0-97d5-ed08a9820615",
     "dad64ab8-2676-4f52-9d3c-7a12dc49d646",
+    "dbbfc27f-9fa3-4a21-a34d-a5306de45cfe",
     "dd9a7cba-8fea-4327-916a-9bb8b2c88547",
+    "e48a796c-e94c-4029-a96f-fa4661d8c2ad",
+    "e6904e76-2294-42e6-8dc9-901c78f5dbeb",
     "e6d2c48e-b9d0-40d5-baed-01602105f49c",
     "e764a14c-ebfc-4e15-bfa9-5db181ea4001",
     "e84b8cf6-b483-4992-a437-c1c1f6cfa9f8",
     "ece573b3-ec64-4def-a266-5cdbe0998801",
     "f4c793c0-8324-4d8a-b5d6-b9d59b45212f",
-    "f8c40edf-1e3c-41b5-990c-7f37cc35e5c7"
+    "f8c40edf-1e3c-41b5-990c-7f37cc35e5c7",
+    "fd9e514c-ecb0-4a2c-a21d-b5d8d73e1375"
   ],
   "alerted_on_sale_without_shows": true,
-  "updated_at": "2026-12-19T01:43:50.046685+06:00"
+  "updated_at": "2026-12-19T13:44:48.180612+06:00"
 }
